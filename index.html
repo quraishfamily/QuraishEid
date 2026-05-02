@@ -55,25 +55,34 @@
   .btn-generate:hover { opacity: 0.9; }
   .btn-generate:active { transform: scale(0.98); }
   .err { font-size: 13px; color: #ff8a8a; text-align: center; margin-top: 8px; display: none; }
-  .preview-wrap { display: none; flex-direction: column; align-items: center; gap: 1rem; }
+  .optional-label { font-size: 11px; color: rgba(255,255,255,0.35); margin-right: 4px; }
+
+  .preview-wrap { display: none; flex-direction: column; align-items: center; gap: 0.75rem; }
   .preview-wrap.visible { display: flex; }
-  canvas { display: block; max-width: 100%; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
-  .btn-save {
-    width: 100%; padding: 12px;
-    font-family: "Tajawal", Arial, sans-serif; font-size: 15px; font-weight: 700;
-    background: rgba(255,255,255,0.1); color: #fff;
-    border: 1px solid rgba(255,255,255,0.25); border-radius: 10px;
-    cursor: pointer; transition: background 0.2s;
+
+  #resultImg {
+    display: block; max-width: 100%;
+    border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    -webkit-touch-callout: default;
+    user-select: none;
   }
-  .btn-save:hover { background: rgba(255,255,255,0.18); }
+
+  .hint {
+    font-size: 13px; color: rgba(255,255,255,0.55);
+    text-align: center; line-height: 1.6;
+    padding: 0 1rem;
+  }
+  .hint span { display: block; font-size: 18px; margin-bottom: 2px; }
+
   .back-btn {
-    width: 100%; padding: 10px;
+    width: 100%; padding: 10px; margin-top: 4px;
     font-family: "Tajawal", Arial, sans-serif; font-size: 14px;
     background: transparent; color: rgba(255,255,255,0.5); border: none; cursor: pointer;
     transition: color 0.2s;
   }
   .back-btn:hover { color: rgba(255,255,255,0.8); }
-  .optional-label { font-size: 11px; color: rgba(255,255,255,0.35); margin-right: 4px; }
+
+  canvas { display: none; }
 </style>
 </head>
 <body>
@@ -110,10 +119,15 @@
   </div>
 
   <div class="preview-wrap" id="preview">
-    <canvas id="cardCanvas"></canvas>
-    <button class="btn-save" onclick="saveCard()">⬇ احفظ البطاقة</button>
+    <img id="resultImg" src="" alt="بطاقة العيد" />
+    <p class="hint">
+      <span>👆</span>
+      اضغط مطولاً على البطاقة لحفظها في معرض صورك
+    </p>
     <button class="back-btn" onclick="goBack()">↩ إنشاء بطاقة أخرى</button>
   </div>
+
+  <canvas id="cardCanvas"></canvas>
 </div>
 
 <script>
@@ -145,13 +159,11 @@ function drawCard(img, fullName, nickname, gender) {
   ctx.drawImage(img, 0, 0, W, H);
 
   const cx = W / 2;
-  // Raised up: was 0.73, now 0.65
   const blockCenter = H * 0.65;
 
   const salutationSize = Math.round(W * 0.048);
   const nameSize = Math.round(W * 0.072);
   const nickSize = Math.round(W * 0.056);
-
   const lineGap = Math.round(nameSize * 1.5);
 
   ctx.textAlign = "center";
@@ -169,41 +181,30 @@ function drawCard(img, fullName, nickname, gender) {
   }
 
   const salutation = gender === "male" ? "أخوكم" : "أختكم";
-
-  // Layout from top to bottom:
-  // salutation → name → nickname (if present)
   const hasNick = nickname && nickname.length > 0;
 
   let nameY, salY, nickY;
-
   if (hasNick) {
-    // 3 lines: center the block
     nameY = blockCenter;
     salY = nameY - lineGap * 0.95;
     nickY = nameY + lineGap * 0.9;
   } else {
-    // 2 lines
     nameY = blockCenter + lineGap * 0.25;
     salY = nameY - lineGap * 0.95;
   }
 
   drawText(salutation, salY, salutationSize, 0.85);
   drawText(fullName, nameY, nameSize);
-  if (hasNick) {
-    drawText("(" + nickname + ")", nickY, nickSize);
-  }
+  if (hasNick) drawText("(" + nickname + ")", nickY, nickSize);
+
+  const dataUrl = canvas.toDataURL("image/png");
+  const resultImg = document.getElementById("resultImg");
+  resultImg.src = dataUrl;
 
   document.getElementById("formSection").style.display = "none";
   document.getElementById("preview").classList.add("visible");
-}
 
-function saveCard() {
-  const canvas = document.getElementById("cardCanvas");
-  const full = document.getElementById("fullName").value.trim().replace(/\s+/g, "_");
-  const a = document.createElement("a");
-  a.download = "عيد_مبارك_" + full + ".png";
-  a.href = canvas.toDataURL("image/png");
-  a.click();
+  setTimeout(() => { window.scrollTo({top: 0, behavior: "smooth"}); }, 100);
 }
 
 function goBack() {
